@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  auth-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - DYNAMODB_SERVICE_URL=http://dynamodb-local:8000
+      - DYNAMODB_REGION=us-east-1
+    depends_on:
+      - dynamodb-local
+    networks:
+      - auth-network
+
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    ports:
+      - "8000:8000"
+    command: "-jar DynamoDBLocal.jar -sharedDb"
+    networks:
+      - auth-network
+
+networks:
+  auth-network:
+    driver: bridge
