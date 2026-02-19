@@ -77,4 +77,4 @@ Sau khi tạo role, lấy **Role ARN** (dạng `arn:aws:iam::555602967137:role/g
 
 **Settings → Secrets and variables → Actions** → thêm Secret `AWS_ROLE_ARN` (bắt buộc).
 
-Sau khi cấu hình, mỗi lần push lên `main`, workflow sẽ build Docker và push image lên ECR với tag `latest` và tag theo commit (7 ký tự).
+Sau khi cấu hình, mỗi lần push lên `main`, workflow sẽ build Docker và push image lên ECR với tag `latest` và tag theo com mit (7 ký tự).
