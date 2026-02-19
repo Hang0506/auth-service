@@ -203,12 +203,14 @@ app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
 
-// Initialize DynamoDB tables and seed data (only in Development)
-if (app.Environment.IsDevelopment())
+// Initialize DynamoDB tables and optional seed (init accounts)
+var createTablesOnStartup = builder.Configuration.GetValue<bool>("DynamoDB:CreateTablesOnStartup", true);
+var seedDataOnStartup = builder.Configuration.GetValue<bool>("DynamoDB:SeedDataOnStartup", true);
+var shouldCreateTables = app.Environment.IsDevelopment() || createTablesOnStartup;
+if (shouldCreateTables)
 {
     using var scope = app.Services.CreateScope();
     var createTables = scope.ServiceProvider.GetRequiredService<CreateTables>();
-    var seedData = scope.ServiceProvider.GetRequiredService<SeedData>();
 
     try
     {
@@ -268,8 +270,10 @@ if (app.Environment.IsDevelopment())
             Log.Warning("Table {TableName} did not become ready within timeout, proceeding anyway", usersTableName);
         }
 
-        // Only seed data if table is ready
-        if (tableReady)
+        // Seed init accounts (admin/viewer) when table is ready - Development or SeedDataOnStartup=true
+        var seedData = scope.ServiceProvider.GetRequiredService<SeedData>();
+        var shouldSeed = (app.Environment.IsDevelopment() || seedDataOnStartup) && tableReady;
+        if (shouldSeed)
         {
             // Retry seed data with exponential backoff
             var maxRetries = 5;
@@ -317,9 +321,13 @@ if (app.Environment.IsDevelopment())
                 Log.Warning("Seed data was not successful. You may need to manually seed test users or wait for tables to be fully active.");
             }
         }
-        else
+        else if (!tableReady)
         {
             Log.Warning("Skipping seed data because table {TableName} did not become ready within timeout", usersTableName);
+        }
+        else if (!seedDataOnStartup && !app.Environment.IsDevelopment())
+        {
+            Log.Information("Seed data skipped (DynamoDB:SeedDataOnStartup=false and not Development)");
         }
     }
     catch (Exception ex)

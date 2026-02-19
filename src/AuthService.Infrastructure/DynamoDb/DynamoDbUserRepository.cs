@@ -4,6 +4,7 @@ using AuthService.Core.Models;
 using AuthService.Core.Repositories;
 using AuthService.Infrastructure.DynamoDb;
 using Microsoft.Extensions.Logging;
+using System.Text;
 using System.Text.Json;
 
 namespace AuthService.Infrastructure.DynamoDb;
@@ -195,6 +196,120 @@ public class DynamoDbUserRepository : IUserRepository
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error locking account for user: {UserId}", userId);
+            throw;
+        }
+    }
+
+    public async Task UnlockAccountAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        await ResetFailedLoginAttemptsAsync(userId, cancellationToken);
+    }
+
+    public async Task UpdateRoleAsync(string userId, string role, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new UpdateItemRequest
+            {
+                TableName = _context.UsersTableName,
+                Key = new Dictionary<string, AttributeValue>
+                {
+                    ["PK"] = new AttributeValue { S = userId },
+                    ["SK"] = new AttributeValue { S = "METADATA" }
+                },
+                UpdateExpression = "SET #role = :role, updatedAt = :updatedAt",
+                ExpressionAttributeNames = new Dictionary<string, string> { ["#role"] = "role" },
+                ExpressionAttributeValues = new Dictionary<string, AttributeValue>
+                {
+                    [":role"] = new AttributeValue { S = role },
+                    [":updatedAt"] = new AttributeValue { S = DateTime.UtcNow.ToString("O") }
+                }
+            };
+
+            await _dynamoDbClient.UpdateItemAsync(request, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error updating role for user: {UserId}", userId);
+            throw;
+        }
+    }
+
+    public async Task<(List<User> Items, string? NextPageToken)> ListAsync(int pageSize, string? pageToken, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ScanRequest
+            {
+                TableName = _context.UsersTableName,
+                FilterExpression = "SK = :sk",
+                ExpressionAttributeValues = new Dictionary<string, AttributeValue>
+                {
+                    [":sk"] = new AttributeValue { S = "METADATA" }
+                },
+                Limit = Math.Min(Math.Max(pageSize, 1), 50)
+            };
+
+            if (!string.IsNullOrEmpty(pageToken))
+            {
+                try
+                {
+                    request.ExclusiveStartKey = DeserializePageToken(pageToken);
+                }
+                catch
+                {
+                    _logger.LogWarning("Invalid page token for ListUsers");
+                }
+            }
+
+            var response = await _dynamoDbClient.ScanAsync(request, cancellationToken);
+            var items = response.Items.Select(MapToUser).ToList();
+            string? nextToken = null;
+            if (response.LastEvaluatedKey != null && response.LastEvaluatedKey.Count > 0)
+                nextToken = SerializePageToken(response.LastEvaluatedKey);
+            return (items, nextToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error listing users");
+            throw;
+        }
+    }
+
+    private static string SerializePageToken(Dictionary<string, AttributeValue> key)
+    {
+        var dict = key.ToDictionary(kv => kv.Key, kv => kv.Value.S ?? kv.Value.N ?? "");
+        return Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(dict)));
+    }
+
+    private static Dictionary<string, AttributeValue> DeserializePageToken(string token)
+    {
+        var json = Encoding.UTF8.GetString(Convert.FromBase64String(token));
+        var dict = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+        if (dict == null) return new Dictionary<string, AttributeValue>();
+        return dict.ToDictionary(kv => kv.Key, kv => new AttributeValue { S = kv.Value });
+    }
+
+    public async Task<int> CountAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var request = new ScanRequest
+            {
+                TableName = _context.UsersTableName,
+                FilterExpression = "SK = :sk",
+                ExpressionAttributeValues = new Dictionary<string, AttributeValue>
+                {
+                    [":sk"] = new AttributeValue { S = "METADATA" }
+                },
+                Select = Select.COUNT
+            };
+            var response = await _dynamoDbClient.ScanAsync(request, cancellationToken);
+            return response.Count;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error counting users");
             throw;
         }
     }

@@ -23,4 +23,18 @@ public interface IAuthService
     /// Gets the current user profile from an access token
     /// </summary>
     Task<UserProfile> GetProfileAsync(string userId, CancellationToken cancellationToken = default);
+
+    // Admin-only
+    Task<PagedAdminUsersResult> ListUsersAsync(int pageSize, string? pageToken, CancellationToken cancellationToken = default);
+    Task<AdminUserDto?> GetUserForAdminAsync(string userId, CancellationToken cancellationToken = default);
+    Task LockUserAsync(string userId, DateTime lockedUntil, CancellationToken cancellationToken = default);
+    Task UnlockUserAsync(string userId, CancellationToken cancellationToken = default);
+    Task UpdateUserRoleAsync(string userId, string role, CancellationToken cancellationToken = default);
+
+    Task<AdminStatsResult> GetAdminStatsAsync(CancellationToken cancellationToken = default);
+}
+
+public class AdminStatsResult
+{
+    public int TotalUsers { get; set; }
 }

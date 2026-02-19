@@ -33,4 +33,24 @@ public interface IUserRepository
     /// Locks user account until specified time
     /// </summary>
     Task LockAccountUntilAsync(string userId, DateTime lockedUntil, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Unlocks user account (clears lockedUntil and resets failed attempts).
+    /// </summary>
+    Task UnlockAccountAsync(string userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Updates user role (Admin or Viewer).
+    /// </summary>
+    Task UpdateRoleAsync(string userId, string role, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Lists users with pagination (Scan with SK = METADATA).
+    /// </summary>
+    Task<(List<User> Items, string? NextPageToken)> ListAsync(int pageSize, string? pageToken, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Returns total number of users (Scan with Select COUNT).
+    /// </summary>
+    Task<int> CountAsync(CancellationToken cancellationToken = default);
 }

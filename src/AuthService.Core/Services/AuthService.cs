@@ -286,4 +286,65 @@ public class AuthService : IAuthService
             _logger.LogError(ex, "Failed to log authentication attempt for {Email}", email);
         }
     }
+
+    public async Task<PagedAdminUsersResult> ListUsersAsync(int pageSize, string? pageToken, CancellationToken cancellationToken = default)
+    {
+        var (items, nextToken) = await _userRepository.ListAsync(pageSize, pageToken, cancellationToken);
+        return new PagedAdminUsersResult
+        {
+            Items = items.Select(MapToAdminDto).ToList(),
+            NextPageToken = nextToken
+        };
+    }
+
+    public async Task<AdminUserDto?> GetUserForAdminAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        return user == null ? null : MapToAdminDto(user);
+    }
+
+    public async Task LockUserAsync(string userId, DateTime lockedUntil, CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user == null) throw new AccountNotFoundException(userId);
+        await _userRepository.LockAccountUntilAsync(userId, lockedUntil, cancellationToken);
+    }
+
+    public async Task UnlockUserAsync(string userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user == null) throw new AccountNotFoundException(userId);
+        await _userRepository.UnlockAccountAsync(userId, cancellationToken);
+    }
+
+    public async Task UpdateUserRoleAsync(string userId, string role, CancellationToken cancellationToken = default)
+    {
+        var user = await _userRepository.GetByIdAsync(userId, cancellationToken);
+        if (user == null) throw new AccountNotFoundException(userId);
+        if (role != "Admin" && role != "Viewer")
+            throw new InvalidOperationException("Role must be Admin or Viewer.");
+        await _userRepository.UpdateRoleAsync(userId, role, cancellationToken);
+    }
+
+    public async Task<AdminStatsResult> GetAdminStatsAsync(CancellationToken cancellationToken = default)
+    {
+        var totalUsers = await _userRepository.CountAsync(cancellationToken);
+        return new AdminStatsResult { TotalUsers = totalUsers };
+    }
+
+    private static AdminUserDto MapToAdminDto(User user)
+    {
+        return new AdminUserDto
+        {
+            UserId = user.UserId,
+            Email = user.Email,
+            Role = user.Role,
+            AccountStatus = user.AccountStatus,
+            CreatedAt = user.CreatedAt,
+            UpdatedAt = user.UpdatedAt,
+            LastLoginAt = user.LastLoginAt,
+            FailedLoginAttempts = user.FailedLoginAttempts,
+            LockedUntil = user.LockedUntil
+        };
+    }
 }

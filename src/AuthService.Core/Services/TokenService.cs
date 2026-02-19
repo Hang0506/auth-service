@@ -19,9 +19,17 @@ public class TokenService : ITokenService
         _configuration = configuration;
         _tokenHandler = new JwtSecurityTokenHandler();
 
-        var secretKey = _configuration["Jwt:SecretKey"] 
-            ?? throw new InvalidOperationException("JWT SecretKey is not configured");
-        
+        var secretKey = _configuration["Jwt:SecretKey"]?.Trim()
+            ?? Environment.GetEnvironmentVariable("JWT_SECRET_KEY")?.Trim();
+        var isProduction = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Production", StringComparison.OrdinalIgnoreCase);
+        if (string.IsNullOrEmpty(secretKey))
+        {
+            if (isProduction)
+                throw new InvalidOperationException("JWT SecretKey is not configured. Set Jwt:SecretKey in config or JWT_SECRET_KEY env (min 32 chars).");
+            secretKey = "development-secret-key-min-32-characters-long-for-local-testing-only";
+        }
+        if (Encoding.UTF8.GetByteCount(secretKey) < 32)
+            throw new InvalidOperationException("JWT SecretKey must be at least 32 characters.");
         _signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
     }
 

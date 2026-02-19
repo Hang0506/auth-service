@@ -106,7 +106,7 @@ public class AuthController : ControllerBase
     [AuthorizeRole("Viewer", "Admin")]
     public async Task<ActionResult<UserProfile>> GetProfile()
     {
-        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
         if (string.IsNullOrEmpty(userId))
         {
             return Unauthorized(new { error = "Unauthorized", message = "Invalid token" });
@@ -127,9 +127,9 @@ public class AuthController : ControllerBase
     [AuthorizeRole("Viewer", "Admin")]
     public ActionResult Validate()
     {
-        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? string.Empty;
-        var email = User.FindFirst(ClaimTypes.Email)?.Value ?? string.Empty;
-        var role = User.FindFirst(ClaimTypes.Role)?.Value ?? string.Empty;
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value ?? string.Empty;
+        var email = User.FindFirst(ClaimTypes.Email)?.Value ?? User.FindFirst("email")?.Value ?? string.Empty;
+        var role = User.FindFirst(ClaimTypes.Role)?.Value ?? User.FindFirst("role")?.Value ?? string.Empty;
 
         return Ok(new
         {

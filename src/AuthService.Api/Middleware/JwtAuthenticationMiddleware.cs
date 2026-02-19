@@ -61,10 +61,22 @@ public class JwtAuthenticationMiddleware
 
     private ClaimsPrincipal? ValidateToken(string token)
     {
-        var secretKey = _configuration["Jwt:SecretKey"];
+        // Cùng logic với TokenService: config → env → dev fallback khi không Production
+        var secretKey = _configuration["Jwt:SecretKey"]?.Trim()
+            ?? Environment.GetEnvironmentVariable("JWT_SECRET_KEY")?.Trim();
+        var isProduction = string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Production", StringComparison.OrdinalIgnoreCase);
         if (string.IsNullOrEmpty(secretKey))
         {
-            _logger.LogError("JWT SecretKey is not configured");
+            if (isProduction)
+            {
+                _logger.LogError("JWT SecretKey is not configured");
+                return null;
+            }
+            secretKey = "development-secret-key-min-32-characters-long-for-local-testing-only";
+        }
+        if (Encoding.UTF8.GetByteCount(secretKey) < 32)
+        {
+            _logger.LogError("JWT SecretKey must be at least 32 characters");
             return null;
         }
 
@@ -80,7 +92,9 @@ public class JwtAuthenticationMiddleware
             ValidateAudience = true,
             ValidAudience = _configuration["Jwt:Audience"] ?? "streamly-platform",
             ValidateLifetime = true,
-            ClockSkew = TimeSpan.Zero
+            ClockSkew = TimeSpan.FromMinutes(2),
+            NameClaimType = ClaimTypes.NameIdentifier,
+            RoleClaimType = ClaimTypes.Role
         };
 
         try

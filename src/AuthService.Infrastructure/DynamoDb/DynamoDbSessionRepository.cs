@@ -108,6 +108,11 @@ public class DynamoDbSessionRepository : ISessionRepository
 
             return MapToSession(response.Items.First());
         }
+        catch (ResourceNotFoundException ex)
+        {
+            _logger.LogWarning(ex, "Sessions table not found. Run with DynamoDB:CreateTablesOnStartup=true or create tables manually.");
+            return null;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error getting session by refresh token");
