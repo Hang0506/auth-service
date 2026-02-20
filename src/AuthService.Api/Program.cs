@@ -168,8 +168,9 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
-// Health checks
-builder.Services.AddHealthChecks();
+// Health checks (DynamoDB + default)
+builder.Services.AddHealthChecks()
+    .AddCheck<AuthService.Api.HealthChecks.DynamoDbHealthCheck>("dynamodb");
 
 // CORS: không được dùng origin "*" khi bật credentials (chuẩn CORS)
 var allowedOrigins = builder.Configuration["Cors:AllowedOrigins"]?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? new[] { "http://localhost:5173" };
@@ -209,7 +210,16 @@ app.UseCors();
 app.UseMiddleware<JwtAuthenticationMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
-app.MapHealthChecks("/health");
+app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+        var status = report.Status == Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Healthy ? "healthy" : "unhealthy";
+        var checks = report.Entries.ToDictionary(e => e.Key, e => new { status = e.Value.Status.ToString(), description = e.Value.Description });
+        await context.Response.WriteAsJsonAsync(new { status, timestamp = DateTime.UtcNow, checks }, cancellationToken: context.RequestAborted);
+    }
+});
 
 // Initialize DynamoDB tables and optional seed (init accounts)
 var createTablesOnStartup = builder.Configuration.GetValue<bool>("DynamoDB:CreateTablesOnStartup", true);
