@@ -2,6 +2,11 @@
 # Chạy sau khi CI thành công (workflow_run) hoặc chạy tay (workflow_dispatch)
 name: CD
 
+# Chỉ 1 CD chạy tại 1 thời điểm; merge 2 lần liên tiếp thì bản mới chạy, bản cũ bị hủy → tránh lỗi change set trùng
+concurrency:
+  group: cd-auth-service
+  cancel-in-progress: true
+
 on:
   workflow_run:
     workflows: ["CI"]
