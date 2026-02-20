@@ -1,0 +1,110 @@
+# CD: Deploy VPC stack rồi ECS stack (CloudFormation), sau đó force deploy ECS
+# Chạy sau khi CI thành công (workflow_run) hoặc chạy tay (workflow_dispatch)
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types:
+      - completed
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-1' }}
+  VPC_STACK_NAME: auth-service-vpc
+  ECS_STACK_NAME: auth-service-ecs
+
+jobs:
+  deploy-infra:
+    name: CloudFormation Deploy (VPC + ECS)
+    runs-on: ubuntu-latest
+    # Chỉ chạy khi chạy tay hoặc khi CI vừa chạy thành công
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    outputs:
+      ecs_cluster: ${{ steps.outputs.outputs.ecs_cluster }}
+      ecs_service: ${{ steps.outputs.outputs.ecs_service }}
+      app_url: ${{ steps.outputs.outputs.app_url }}
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_CD_ROLE_ARN || secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy VPC stack
+        run: |
+          EXTRA=""
+          if [ -n "${{ secrets.AWS_CF_SERVICE_ROLE_ARN }}" ]; then
+            EXTRA="--role-arn ${{ secrets.AWS_CF_SERVICE_ROLE_ARN }}"
+          fi
+          aws cloudformation deploy \
+            --template-file infra/cloudformation/vpc.yaml \
+            --stack-name ${{ env.VPC_STACK_NAME }} \
+            --parameter-overrides AppName=auth-service \
+            --no-fail-on-empty-changeset \
+            $EXTRA
+
+      - name: Deploy ECS stack
+        run: |
+          EXTRA=""
+          if [ -n "${{ secrets.AWS_CF_SERVICE_ROLE_ARN }}" ]; then
+            EXTRA="--role-arn ${{ secrets.AWS_CF_SERVICE_ROLE_ARN }}"
+          fi
+          aws cloudformation deploy \
+            --template-file infra/cloudformation/ecs.yaml \
+            --stack-name ${{ env.ECS_STACK_NAME }} \
+            --parameter-overrides \
+              VPCStackName=${{ env.VPC_STACK_NAME }} \
+              Environment=${{ vars.ENVIRONMENT || 'dev' }} \
+              AppName=auth-service \
+              ECRRepositoryName=${{ vars.ECR_REPOSITORY || 'auth-service' }} \
+              ContainerPort=8080 \
+              DesiredCount=1 \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --no-fail-on-empty-changeset \
+            $EXTRA
+
+      - name: Get ECS stack outputs
+        id: outputs
+        run: |
+          APP_URL=$(aws cloudformation describe-stacks --stack-name ${{ env.ECS_STACK_NAME }} --query "Stacks[0].Outputs[?OutputKey=='AppUrl'].OutputValue" --output text)
+          ECS_CLUSTER=$(aws cloudformation describe-stacks --stack-name ${{ env.ECS_STACK_NAME }} --query "Stacks[0].Outputs[?OutputKey=='ECSClusterName'].OutputValue" --output text)
+          ECS_SERVICE=$(aws cloudformation describe-stacks --stack-name ${{ env.ECS_STACK_NAME }} --query "Stacks[0].Outputs[?OutputKey=='ECSServiceName'].OutputValue" --output text)
+          echo "ecs_cluster=$ECS_CLUSTER" >> $GITHUB_OUTPUT
+          echo "ecs_service=$ECS_SERVICE" >> $GITHUB_OUTPUT
+          echo "app_url=$APP_URL" >> $GITHUB_OUTPUT
+
+  deploy-ecs:
+    name: Deploy ECS (force new deployment)
+    runs-on: ubuntu-latest
+    needs: deploy-infra
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_CD_ROLE_ARN || secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Force ECS service deployment
+        run: |
+          aws ecs update-service \
+            --cluster "${{ needs.deploy-infra.outputs.ecs_cluster }}" \
+            --service "${{ needs.deploy-infra.outputs.ecs_service }}" \
+            --force-new-deployment \
+            --output json | jq -r '.service.deployments[0].status'
+
+      - name: App URL
+        run: |
+          echo "Auth service URL: ${{ needs.deploy-infra.outputs.app_url }}"
