@@ -192,8 +192,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline
-if (app.Environment.IsDevelopment())
+// Configure the HTTP request pipeline — Swagger bật khi deploy (tắt bằng Swagger:Enabled = false nếu cần)
+var swaggerEnabled = builder.Configuration.GetValue<bool>("Swagger:Enabled", true);
+if (swaggerEnabled)
 {
     app.UseSwagger();
     app.UseSwaggerUI();
