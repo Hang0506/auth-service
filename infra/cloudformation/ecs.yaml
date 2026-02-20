@@ -73,6 +73,8 @@ Resources:
     Type: AWS::IAM::Role
     Properties:
       RoleName: !Sub ${AppName}-ecs-execution
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -80,11 +82,6 @@ Resources:
             Principal:
               Service: ecs-tasks.amazonaws.com
             Action: sts:AssumeRole
-  ECSExecutionPolicyAttach:
-    Type: AWS::IAM::RolePolicyAttachment
-    Properties:
-      RoleName: !Ref ECSExecutionRole
-      PolicyArn: arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
 
   ECSTaskRole:
     Type: AWS::IAM::Role
