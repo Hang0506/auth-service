@@ -48,8 +48,8 @@ Parameters:
   # CORS (app đọc Cors:AllowedOrigins → env Cors__AllowedOrigins)
   CorsAllowedOrigins:
     Type: String
-    Default: "http://localhost:5173"
-    Description: "CORS allowed origins, comma-separated. Không dùng * nếu cần credentials."
+    Default: "http://localhost:5173,https://streamflix.click,https://www.streamflix.click"
+    Description: "CORS allowed origins, comma-separated. FE production: https://streamflix.click."
 
 Resources:
   ECSCluster:

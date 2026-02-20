@@ -73,7 +73,7 @@ jobs:
               ECRRepositoryName=${{ vars.ECR_REPOSITORY || 'auth-service' }} \
               ContainerPort=8080 \
               DesiredCount=1 \
-              CorsAllowedOrigins=${{ vars.CORS_ALLOWED_ORIGINS || 'http://localhost:5173' }} \
+              CorsAllowedOrigins=${{ vars.CORS_ALLOWED_ORIGINS || 'http://localhost:5173,https://streamflix.click,https://www.streamflix.click' }} \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             $EXTRA
