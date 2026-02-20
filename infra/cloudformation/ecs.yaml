@@ -48,8 +48,8 @@ Parameters:
   # CORS (app đọc Cors:AllowedOrigins → env Cors__AllowedOrigins)
   CorsAllowedOrigins:
     Type: String
-    Default: "*"
-    Description: "CORS allowed origins, comma-separated"
+    Default: "http://localhost:5173"
+    Description: "CORS allowed origins, comma-separated. Không dùng * nếu cần credentials."
 
 Resources:
   ECSCluster:
@@ -104,18 +104,8 @@ Resources:
         Version: "2012-10-17"
         Statement:
           - Effect: Allow
-            Action:
-              - dynamodb:GetItem
-              - dynamodb:PutItem
-              - dynamodb:UpdateItem
-              - dynamodb:DeleteItem
-              - dynamodb:BatchGetItem
-              - dynamodb:BatchWriteItem
-              - dynamodb:Query
-              - dynamodb:Scan
-              - dynamodb:DescribeTable
-              - dynamodb:ConditionCheckItem
-            Resource: !Sub arn:aws:dynamodb:${AWS::Region}:*:table/*
+            Action: dynamodb:*
+            Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:*
 
   ALBSecurityGroup:
     Type: AWS::EC2::SecurityGroup

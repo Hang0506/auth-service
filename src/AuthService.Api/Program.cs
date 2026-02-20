@@ -171,15 +171,22 @@ builder.Services.AddSwaggerGen(c =>
 // Health checks
 builder.Services.AddHealthChecks();
 
-// CORS
+// CORS: không được dùng origin "*" khi bật credentials (chuẩn CORS)
+var allowedOrigins = builder.Configuration["Cors:AllowedOrigins"]?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? new[] { "http://localhost:5173" };
+var hasWildcard = allowedOrigins.Any(o => string.Equals(o, "*", StringComparison.Ordinal));
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy =>
     {
-        policy.WithOrigins(builder.Configuration["Cors:AllowedOrigins"]?.Split(',') ?? new[] { "http://localhost:5173" })
-              .AllowAnyHeader()
-              .AllowAnyMethod()
-              .AllowCredentials();
+        policy.AllowAnyHeader().AllowAnyMethod();
+        if (hasWildcard)
+        {
+            policy.AllowAnyOrigin();
+        }
+        else
+        {
+            policy.WithOrigins(allowedOrigins).AllowCredentials();
+        }
     });
 });
 
