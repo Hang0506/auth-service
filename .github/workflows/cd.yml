@@ -73,6 +73,7 @@ jobs:
               ECRRepositoryName=${{ vars.ECR_REPOSITORY || 'auth-service' }} \
               ContainerPort=8080 \
               DesiredCount=1 \
+              CorsAllowedOrigins=${{ vars.CORS_ALLOWED_ORIGINS || 'http://localhost:5173' }} \
             --capabilities CAPABILITY_NAMED_IAM \
             --no-fail-on-empty-changeset \
             $EXTRA
