@@ -125,7 +125,7 @@ Resources:
     Properties:
       GroupDescription: ALB for auth-service
       VpcId: !ImportValue
-        !Sub "${VPCStackName}-VpcId"
+        Fn::Sub: "${VPCStackName}-VpcId"
       SecurityGroupIngress:
         - FromPort: 80
           ToPort: 80
@@ -144,7 +144,7 @@ Resources:
     Properties:
       GroupDescription: ECS tasks
       VpcId: !ImportValue
-        !Sub "${VPCStackName}-VpcId"
+        Fn::Sub: "${VPCStackName}-VpcId"
       SecurityGroupIngress:
         - FromPort: !Ref ContainerPort
           ToPort: !Ref ContainerPort
@@ -165,7 +165,7 @@ Resources:
       Subnets: !Split
         - ","
         - !ImportValue
-            !Sub "${VPCStackName}-PublicSubnetIds"
+            Fn::Sub: "${VPCStackName}-PublicSubnetIds"
       Tags:
         - Key: Name
           Value: !Sub ${AppName}-alb
@@ -177,7 +177,7 @@ Resources:
       Port: !Ref ContainerPort
       Protocol: HTTP
       VpcId: !ImportValue
-        !Sub "${VPCStackName}-VpcId"
+        Fn::Sub: "${VPCStackName}-VpcId"
       TargetType: ip
       HealthCheckPath: /health
       HealthCheckProtocol: HTTP
@@ -266,7 +266,7 @@ Resources:
           Subnets: !Split
             - ","
             - !ImportValue
-                !Sub "${VPCStackName}-PrivateSubnetIds"
+                Fn::Sub: "${VPCStackName}-PrivateSubnetIds"
           SecurityGroups:
             - !Ref ECSSecurityGroup
           AssignPublicIp: DISABLED
