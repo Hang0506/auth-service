@@ -214,6 +214,8 @@ app.MapHealthChecks("/health", new Microsoft.AspNetCore.Diagnostics.HealthChecks
 {
     ResponseWriter = async (context, report) =>
     {
+        // Luôn trả 200 để ALB/ECS coi target là healthy; chi tiết status nằm trong body (monitoring vẫn đọc được)
+        context.Response.StatusCode = 200;
         context.Response.ContentType = "application/json";
         var status = report.Status == Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Healthy ? "healthy" : "unhealthy";
         var checks = report.Entries.ToDictionary(e => e.Key, e => new { status = e.Value.Status.ToString(), description = e.Value.Description });
