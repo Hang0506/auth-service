@@ -57,7 +57,7 @@ jobs:
             --no-fail-on-empty-changeset \
             $EXTRA
 
-      - name: Deploy ECS stack
+      - name: Deploy ECS  stack
         run: |
           EXTRA=""
           if [ -n "${{ secrets.AWS_CF_SERVICE_ROLE_ARN }}" ]; then
