@@ -260,7 +260,7 @@ if (shouldCreateTables)
                 var gsiStatuses = describeResponse.Table.GlobalSecondaryIndexes?
                     .Select(gsi => gsi.IndexStatus)
                     .ToList() ?? new List<IndexStatus>();
-
+ 
                 if (tableStatus == TableStatus.ACTIVE && 
                     (gsiStatuses.Count == 0 || gsiStatuses.All(s => s == IndexStatus.ACTIVE)))
                 {
