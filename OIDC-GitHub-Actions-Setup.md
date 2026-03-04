@@ -35,7 +35,7 @@ Sau đó chọn **Add provider**.
 
 | Trường | Giá trị |
 |--------|--------|
-| **Role name** | `CMPGitHubActionsRole` (hoặc tên bạn chọn) |
+| **Role name** | `DEMOGitHubActionsRole` (hoặc tên bạn chọn) |
 
 ### 2.3 Gắn Permissions policies (ví dụ cho demo)
 
@@ -186,7 +186,7 @@ jobs:
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::067057696393:role/CMPGitHubActionsRole
+          role-to-assume: arn:aws:iam::067057696393:role/DEMOGitHubActionsRole
           aws-region: us-east-1
       # ... các bước deploy (S3, Lambda, CloudFormation, v.v.)
 ```
@@ -203,7 +203,7 @@ jobs:
 | Bước | Nội dung |
 |------|----------|
 | 1 | Tạo OIDC Provider: URL `https://token.actions.githubusercontent.com`, Audience `sts.amazonaws.com` |
-| 2 | Tạo IAM Role (ví dụ `CMPGitHubActionsRole`), gắn policy (S3, CloudFormation, Lambda, CloudWatch…) |
+| 2 | Tạo IAM Role (ví dụ `DEMOGitHubActionsRole`), gắn policy (S3, CloudFormation, Lambda, CloudWatch…) |
 | 3 | Chỉnh Trust policy: Principal = OIDC provider, Condition = `token.actions.githubusercontent.com:sub` theo repo/branch (chọn 1 trong 4 case trên) |
 | 4 | Trong workflow: `permissions.id-token: write` và `aws-actions/configure-aws-credentials@v4` với `role-to-assume` |
 
