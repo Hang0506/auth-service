@@ -20,6 +20,7 @@ Tài liệu mô tả kiến trúc hệ thống và cách chạy các services (A
 │         │                     │                        │                │
 │         │                     ▼                        ▼                │
 │         │             ┌───────────────────────────────────────┐        │
+│         │             │     DynamoDB Local (:8000) / AWS       │        │
 │         └─────────────│     (shared tables: Users, Content)    │        │
 │                       └───────────────────────────────────────┘        │
 │                                                                          │
