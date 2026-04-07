@@ -4,7 +4,7 @@ Authentication and authorization microservice for the Streamly platform.
 
 ## Overview
 
-This service handles user authentication, session management, and role-based access control (RBAC) for both Viewer and Admin users.
+This service handles user authentication , session management, and role-based access control (RBAC) for both Viewer and Admin users.
 
 ## Features
 
