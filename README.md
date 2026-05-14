@@ -1,4 +1,4 @@
-# Auth Service
+# Auth Service 
 
 Authentication and authorization microservice for the Streamly platform.
 
