@@ -4,7 +4,7 @@ Tài liệu mô tả kiến trúc hệ thống và cách chạy các services (A
 
 ---
 
-## 1. Kiến trúc tổng quan
+## 1. Kiến trúc tổng  quan
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
